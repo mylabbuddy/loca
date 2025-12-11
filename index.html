@@ -1,65 +1,611 @@
 <!DOCTYPE html>
-  <html>
-  <head>
-    <title>Hyper Local Search</title>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Hyper Local Search">
+    <title>Diagnostic Test Booker & Price Comparison</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
 
-        <script src="https://sdk.mappls.com/map/sdk/web?v=3.0&access_token=Token&callback=initMap1"></script>
-          <script src="https://sdk.mappls.com/map/sdk/plugins?access_token=Token&v=3.0"></script>
-          <style>
-        body {margin: 0}
-        #map {width: 100%;height: 100vh;margin: 0;padding: 0; }
-        #auto { width: 300px; position: absolute;z-index: 999;  font-size: 15px;  padding: 10px; border: 1px solid #ddd; outline: none !important;
-            top: 5px;border-radius: 10px;margin: 4px; }
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .bg-primary { background-color: #1a4d94; } /* Deep Blue */
+        .text-accent { color: #00b894; } /* Bright Teal */
+        .bg-accent { background-color: #00b894; }
+        
+        .badge-pathology { background-color: #fce7f3; color: #db2777; } /* Pink */
+        .badge-radiology { background-color: #e0f2fe; color: #0284c7; } /* Sky Blue */
+        .badge-health { background-color: #ecfdf5; color: #059669; } /* Emerald Green */
+        .badge-cardiology { background-color: #fef2f2; color: #ef4444; } /* Red */
+        
+        .custom-shadow { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); }
+
+        /* Cart Badge Animation */
+        .cart-bounce { animation: bounce 0.5s; }
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
     </style>
-    </head>
-    <body>
-        <div id="map"></div>
-        <input type="text" id="auto" name="auto" class="search-outer form-control as-input" placeholder="Search places or eLoc's..." required="" spellcheck="false">
-            <script>
-        var map,marker;
-        /*Map Initialization*/
-        function initMap1(){
-            map = new mappls.Map('map', {
-                center: [28.09, 78.3],
-                zoom: 5
-            });
-            map.addListener('load',function(){
-                var optional_config = {
-                    /* location: [28.61, 77.23], */
-                    region: "IND",
-                    hyperLocal:true
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+    <!-- Main Container -->
+    <div class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+        
+        <!-- Header & Cart Button -->
+        <header class="flex flex-col sm:flex-row justify-between items-center py-4 px-6 mb-6 bg-white rounded-xl custom-shadow sticky top-4 z-40 gap-4">
+            <h1 class="text-2xl font-extrabold text-primary">True Report <span class="text-accent">Labs</span></h1>
+            
+            <div class="flex items-center space-x-4 w-full sm:w-auto justify-between sm:justify-end">
+                <!-- Location Detector -->
+                <div class="flex items-center bg-gray-50 rounded-lg px-3 py-1 border border-gray-200">
+                    <i class="fas fa-map-marker-alt text-red-500 mr-2"></i>
+                    <div class="mr-3">
+                        <p class="text-xs text-gray-400">Current Location</p>
+                        <p id="location-display-text" class="text-sm font-bold text-gray-700 leading-none">Delhi (Default)</p>
+                    </div>
+                    <button onclick="detectLocation()" class="text-xs bg-white border border-gray-300 px-2 py-1 rounded hover:bg-gray-100 transition text-primary font-semibold">
+                        Detect
+                    </button>
+                </div>
+
+                <button onclick="openCartModal()" class="relative p-2 bg-gray-100 rounded-full hover:bg-gray-200 transition">
+                    <i class="fas fa-shopping-cart text-xl text-primary"></i>
+                    <span id="cartCount" class="absolute top-0 right-0 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center opacity-0 transition-opacity duration-300">0</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Search and Test List Section -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Left Column: Search & Test Details -->
+            <div class="lg:col-span-2 space-y-6">
+                
+                <!-- Search Bar -->
+                <div class="relative bg-white p-4 rounded-xl shadow-md">
+                    <input type="text" id="testSearchInput" placeholder="Search for tests (e.g., CBC, MRI, LFT)..." 
+                        class="w-full p-3 pl-10 border border-gray-200 rounded-lg focus:ring-accent focus:border-accent transition"
+                        oninput="handleSearch(this.value)">
+                    <i class="fas fa-search absolute left-7 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
                     
-                };
-                new mappls.search(document.getElementById("auto"), optional_config, callback);
-                function callback(data) {
-                    alert('Data: ' + JSON.stringify(data, null, 2));
-                    console.log(data);
-                    if (data) {
-                        var dt = data[0];
-                        if (!dt) return false;
-                        var eloc = dt.eLoc;
-                        var place = dt.placeName + ", " + dt.placeAddress;
-                        /*Use elocMarker Plugin to add marker*/
-                        if (marker) marker.remove();
-                        mappls.pinMarker({
-                            map: map,
-                            pin: eloc,
-                            popupHtml: place,
-                            popupOptions: {
-                                openPopup: true
-                            }
-                        }, function(data){
-                            marker=data;
-                            marker.fitbounds();
-                        })
+                    <!-- Search Results Dropdown -->
+                    <div id="searchResults" class="absolute left-0 right-0 top-full mt-2 bg-white rounded-xl shadow-2xl overflow-hidden hidden max-h-96 overflow-y-auto z-30 border border-gray-100">
+                        <!-- Results injected here via JS -->
+                    </div>
+                </div>
+
+                <!-- Test Card Container -->
+                <div id="test-cards-container" class="space-y-4">
+                    <h2 class="text-xl font-bold text-gray-700 mb-3">Popular Tests</h2>
+                    <!-- Initial popular tests injected here -->
+                </div>
+            </div>
+
+            <!-- Right Column: Cart -->
+            <div class="lg:col-span-1">
+                <div class="bg-white p-5 rounded-xl shadow-xl sticky top-24">
+                    <h2 class="text-xl font-bold text-primary mb-4 flex items-center">
+                        <i class="fas fa-shopping-cart mr-2 text-accent"></i> Booking Cart
+                    </h2>
+                    
+                    <!-- Cart Lab Constraint Message -->
+                    <div id="cartLabConstraint" class="bg-indigo-50 p-3 rounded-lg text-sm text-indigo-700 mb-4 hidden border border-indigo-100">
+                        <i class="fas fa-info-circle mr-1"></i> Booking from: <span id="cartLabName" class="font-bold block text-lg"></span>
+                    </div>
+
+                    <!-- Cart Item List -->
+                    <div id="cart-item-list" class="space-y-3 min-h-[100px] mb-4">
+                        <p class="text-center text-gray-400 py-6">Your cart is empty. Start searching!</p>
+                    </div>
+
+                    <!-- Price Comparison Table (New Feature) -->
+                    <div id="price-comparison-container" class="mt-6 border-t pt-4">
+                        <h3 class="text-md font-bold text-gray-700 mb-3 flex items-center">
+                            <i class="fas fa-chart-bar mr-2 text-accent"></i> Price Comparison
+                        </h3>
+                        <div id="price-comparison-table" class="overflow-x-auto">
+                            <!-- Comparison table injected here -->
+                        </div>
+                    </div>
+
+                    <!-- Cart Total & Booking -->
+                    <div class="border-t pt-4 mt-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="text-lg font-semibold text-gray-700">Total Estimate:</span>
+                            <span id="cartTotal" class="text-2xl font-extrabold text-primary">₹0</span>
+                        </div>
+                        <button onclick="checkoutCart()" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+                            <i class="fab fa-whatsapp text-2xl"></i>
+                            <span>Book All via WhatsApp</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Custom Alert Modal (Replaces browser alerts) -->
+        <div id="customAlertModal" class="fixed inset-0 bg-black bg-opacity-60 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+            <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full p-6 text-center transform transition-all duration-300 scale-100">
+                <i id="alertIcon" class="fas fa-info-circle text-2xl mb-4 text-primary"></i>
+                <h4 id="alertTitle" class="font-bold text-lg text-gray-800 mb-3"></h4>
+                <p id="alertMessage" class="text-sm text-gray-600 mb-6"></p>
+                <button onclick="closeCustomAlert()" class="bg-primary text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-700 transition">
+                    OK
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- GLOBAL STATE ---
+        let cart = []; // Array of { testId, testName, labId, labName, price, type, collectionType, category }
+        let currentCartLabId = null; // Enforce single lab booking
+        let userLat = null;
+        let userLng = null;
+
+        // --- MOCK DATA ---
+        
+        // 5 Diagnostic Centers (Radiology/Pathology Mix) with Coordinates (around Delhi NCR for demo)
+        const LABS = [
+            { id: 101, name: "Pronto Diagnostics", isRadiology: true, isPathology: true, lat: 28.5562, lng: 77.2070, prices: {} }, // South Delhi
+            { id: 102, name: "City Imaging & Labs", isRadiology: true, isPathology: false, lat: 28.6448, lng: 77.1232, prices: {} }, // Rajouri Garden
+            { id: 103, name: "Apex Pathologists", isRadiology: false, isPathology: true, lat: 28.5355, lng: 77.3910, prices: {} }, // Noida
+            { id: 104, name: "Wellness Scan Center", isRadiology: true, isPathology: true, lat: 28.4595, lng: 77.0266, prices: {} }, // Gurugram
+            { id: 105, name: "Quick Check Path", isRadiology: false, isPathology: true, lat: 28.6994, lng: 77.1396, prices: {} }, // Pitampura
+        ];
+
+        // 10 Pathology Tests + 3 Radiology/Cardiology Tests for variety
+        const MOCK_TESTS = [
+            { id: 1, name: "Complete Blood Count", type: 'pathology', category: 'pathology', alt: ["CBC", "Hemogram"], basePrice: 299 },
+            { id: 2, name: "Liver Function Test", type: 'pathology', category: 'pathology', alt: ["LFT"], basePrice: 599 },
+            { id: 3, name: "Kidney Function Test", type: 'pathology', category: 'pathology', alt: ["KFT"], basePrice: 499 },
+            { id: 4, name: "Thyroid Profile (T3, T4, TSH)", type: 'pathology', category: 'pathology', alt: ["TFT"], basePrice: 699 },
+            { id: 5, name: "Lipid Profile", type: 'pathology', category: 'cardiology', alt: ["Cholesterol"], basePrice: 799 },
+            { id: 6, name: "Blood Sugar Fasting", type: 'pathology', category: 'pathology', alt: ["FBS"], basePrice: 199 },
+            { id: 7, name: "HbA1c (Diabetes)", type: 'pathology', category: 'pathology', alt: ["A1C"], basePrice: 899 },
+            { id: 8, name: "Vitamin D Total", type: 'pathology', category: 'health', alt: ["Vit D"], basePrice: 999 },
+            { id: 9, name: "Vitamin B12", type: 'pathology', category: 'health', alt: ["B12"], basePrice: 750 },
+            { id: 10, name: "Urine Routine", type: 'pathology', category: 'pathology', alt: ["Urine RM"], basePrice: 150 },
+            
+            // Radiology/Cardiology Tests
+            { id: 11, name: "MRI Brain", type: 'radiology', category: 'radiology', alt: ["Brain Scan"], basePrice: 3500 },
+            { id: 12, name: "CT Scan Chest", type: 'radiology', category: 'radiology', alt: ["Chest CT"], basePrice: 2500 },
+            { id: 13, name: "Echocardiogram", type: 'radiology', category: 'cardiology', alt: ["ECHO"], basePrice: 1800 },
+        ];
+
+        // Assign mock prices to labs
+        function initializePrices() {
+            LABS.forEach(lab => {
+                MOCK_TESTS.forEach(test => {
+                    let price = null;
+                    const priceFactor = 0.8 + Math.random() * 0.4; // Price variability
+
+                    // Ensure price is assigned only if lab supports that service type
+                    if (test.type === 'pathology' && lab.isPathology) {
+                        price = Math.round(test.basePrice * priceFactor / 10) * 10;
+                    } else if (test.type === 'radiology' && lab.isRadiology) {
+                        price = Math.round(test.basePrice * priceFactor / 100) * 100;
                     }
-                }
+                    
+                    if (price) {
+                        lab.prices[test.id] = price;
+                    }
+                });
             });
         }
+        initializePrices();
+
+        // Combined Test Data
+        const ALL_TESTS = MOCK_TESTS.map(test => {
+            const availableLabs = LABS.filter(lab => lab.prices[test.id]);
+            const cheapestOffer = availableLabs.reduce((min, lab) => {
+                const price = lab.prices[test.id];
+                return price < min.price ? { price, labId: lab.id, labName: lab.name } : min;
+            }, { price: Infinity, labId: null, labName: null });
+
+            return {
+                ...test,
+                availableLabs,
+                minPrice: cheapestOffer.price,
+                cheapestLabId: cheapestOffer.labId,
+                cheapestLabName: cheapestOffer.labName,
+                collectionType: getCollectionType(test.type)
+            };
+        }).filter(test => test.minPrice !== Infinity); 
+
+        // --- UTILITY FUNCTIONS ---
+        
+        function getCollectionType(testType) {
+            // Strict logic: Pathology = Home, Radiology = Centre
+            return testType === 'radiology' ? 'Centre Visit' : 'Home Collection';
+        }
+
+        function createBadge(category) {
+            const safeCategory = category.toLowerCase().replace(/\s/g, '');
+            return `<span class="badge-${safeCategory} text-xs font-semibold px-2 py-0.5 rounded-full uppercase">${category}</span>`;
+        }
+        
+        function showCustomAlert(title, message, iconClass = 'fa-info-circle', iconColor = 'text-primary') {
+            document.getElementById('alertTitle').textContent = title;
+            document.getElementById('alertMessage').textContent = message;
+            document.getElementById('alertIcon').className = `fas ${iconClass} text-2xl mb-4 ${iconColor}`;
+            document.getElementById('customAlertModal').classList.remove('hidden');
+        }
+
+        function closeCustomAlert() {
+            document.getElementById('customAlertModal').classList.add('hidden');
+        }
+
+        // --- GEOLOCATION LOGIC ---
+
+        function detectLocation() {
+            const locDisplay = document.getElementById('location-display-text');
+            locDisplay.textContent = "Locating...";
+            
+            if (!navigator.geolocation) {
+                locDisplay.textContent = "Geolocation Not Supported";
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    userLat = position.coords.latitude;
+                    userLng = position.coords.longitude;
+                    locDisplay.textContent = "Detected (GPS)";
+                    locDisplay.className = "text-sm font-bold text-green-600 leading-none";
+                    
+                    // Refresh the test cards to show distances
+                    const currentSearch = document.getElementById('testSearchInput').value;
+                    handleSearch(currentSearch); 
+                },
+                (error) => {
+                    console.warn(error);
+                    locDisplay.textContent = "Failed (Using Default)";
+                    locDisplay.className = "text-sm font-bold text-red-500 leading-none";
+                }
+            );
+        }
+
+        function getDistance(lat1, lon1, lat2, lon2) {
+            if (!lat1 || !lon1 || !lat2 || !lon2) return null;
+            const R = 6371; // km
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return (R * c).toFixed(1);
+        }
+
+
+        // --- CART MANAGEMENT ---
+        
+        function updateCartUI() {
+            const count = cart.length;
+            const badge = document.getElementById('cartCount');
+            const total = cart.reduce((sum, item) => sum + item.price, 0);
+            
+            badge.textContent = count;
+            badge.style.opacity = count > 0 ? '1' : '0';
+            if (count > 0) {
+                badge.classList.remove('cart-bounce');
+                void badge.offsetWidth; 
+                badge.classList.add('cart-bounce');
+            }
+            
+            document.getElementById('cartTotal').textContent = `₹${total}`;
+            renderCartItems();
+            renderPriceComparison();
+        }
+
+        function renderCartItems() {
+            const container = document.getElementById('cart-item-list');
+            const constraintEl = document.getElementById('cartLabConstraint');
+            const labNameEl = document.getElementById('cartLabName');
+            
+            if (cart.length === 0) {
+                container.innerHTML = '<p class="text-center text-gray-400 py-6">Your cart is empty. Start searching!</p>';
+                constraintEl.classList.add('hidden');
+                return;
+            }
+
+            labNameEl.textContent = cart[0].labName;
+            constraintEl.classList.remove('hidden');
+
+            container.innerHTML = cart.map((item, index) => {
+                const icon = item.collectionType.includes('Centre') ? 'fa-hospital' : 'fa-home';
+                return `
+                    <div class="bg-gray-50 p-3 rounded-lg flex justify-between items-center border border-gray-200">
+                        <div class="flex-1 min-w-0">
+                            <h5 class="font-semibold text-gray-800 text-sm truncate">${item.testName}</h5>
+                            <p class="text-xs text-gray-500 mt-1 flex items-center">
+                                <i class="fas ${icon} mr-1 text-accent/80"></i> ${item.collectionType}
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-3 flex-shrink-0">
+                            <span class="font-bold text-primary">₹${item.price}</span>
+                            <button onclick="removeFromCart(${item.testId})" class="text-red-400 hover:text-red-600 p-1">
+                                <i class="fas fa-times-circle"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function renderPriceComparison() {
+            const tableContainer = document.getElementById('price-comparison-table');
+            
+            // Only show comparison if we have pathology tests (as per typical use case, but logic works for mixed)
+            if (cart.length === 0) {
+                 tableContainer.innerHTML = '';
+                 return;
+            }
+
+            // Find all labs that can perform ALL tests currently in the cart
+            const viableLabs = LABS.filter(lab => {
+                return cart.every(item => lab.prices[item.testId] !== undefined);
+            });
+            
+            if (viableLabs.length === 0) {
+                 tableContainer.innerHTML = '<p class="text-xs text-red-500 font-medium">No single lab offers all selected tests combined.</p>';
+                return;
+            }
+
+            // Calculate totals
+            const comparisonData = viableLabs.map(lab => {
+                let totalCost = 0;
+                cart.forEach(item => { totalCost += lab.prices[item.testId]; });
+
+                return {
+                    labName: lab.name,
+                    totalCost,
+                    isCurrentLab: lab.id === currentCartLabId
+                };
+            }).sort((a, b) => a.totalCost - b.totalCost);
+
+            const tableHtml = `
+                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-3 py-2 text-left font-semibold text-gray-600 uppercase tracking-wider">Lab</th>
+                            <th class="px-3 py-2 text-right font-semibold text-gray-600 uppercase tracking-wider">Total</th>
+                            <th class="px-3 py-2 text-right font-semibold text-gray-600 uppercase tracking-wider">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        ${comparisonData.map(data => `
+                            <tr class="${data.isCurrentLab ? 'bg-indigo-50 font-bold' : (data.totalCost === comparisonData[0].totalCost ? 'bg-green-50' : 'hover:bg-gray-50')}">
+                                <td class="px-3 py-2 whitespace-nowrap text-gray-800">
+                                    ${data.labName}
+                                    ${data.isCurrentLab ? '<i class="fas fa-check-circle ml-1 text-indigo-500 text-xs"></i>' : ''}
+                                </td>
+                                <td class="px-3 py-2 whitespace-nowrap text-right ${data.totalCost === comparisonData[0].totalCost ? 'text-green-600 font-bold' : 'text-gray-800'}">
+                                    ₹${data.totalCost}
+                                </td>
+                                <td class="px-3 py-2 whitespace-nowrap text-right">
+                                    ${data.isCurrentLab ? 
+                                        '<span class="text-indigo-600 text-xs">Selected</span>' : 
+                                        `<button class="text-xs bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded transition text-gray-700">Switch</button>` // Logic to switch handled by removing/adding, simplified here for display
+                                    }
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+            tableContainer.innerHTML = tableHtml;
+        }
+
+        function addToCart(testId, labId) {
+            const test = ALL_TESTS.find(t => t.id === testId);
+            const lab = LABS.find(l => l.id === labId);
+
+            if (!test || !lab) return showCustomAlert("Error", "Invalid selection.", 'fa-exclamation-triangle', 'text-red-500');
+
+            const price = lab.prices[testId];
+            if (price === undefined) {
+                 return showCustomAlert("Test Not Offered", `${lab.name} does not offer ${test.name}.`, 'fa-exclamation-triangle', 'text-orange-500');
+            }
+
+            // 1. Check for lab coherence (Strict Single Lab Rule)
+            if (cart.length > 0 && labId !== currentCartLabId) {
+                const currentLabName = cart[0].labName;
+                return showCustomAlert(
+                    "Single Lab Policy", 
+                    `You are currently booking with **${currentLabName}**. To book multiple tests together (Pathology & Radiology), they must all be from the same lab.`,
+                    'fa-exclamation-triangle',
+                    'text-red-500'
+                );
+            }
+            
+            // 2. Check for duplicate test
+            if (cart.some(item => item.testId === testId)) {
+                 return showCustomAlert(
+                    "Duplicate Test", 
+                    `${test.name} is already in your cart.`,
+                    'fa-exclamation-triangle',
+                    'text-orange-500'
+                );
+            }
+
+            // 3. Add to cart
+            // Determine collection type: Pathology=Home, Radiology=Centre
+            const collectionType = getCollectionType(test.type);
+
+            const newCartItem = { 
+                testId, 
+                testName: test.name, 
+                labId, 
+                labName: lab.name, 
+                price, 
+                type: test.type, 
+                category: test.category,
+                collectionType 
+            };
+            
+            cart.push(newCartItem);
+            currentCartLabId = labId; 
+            updateCartUI();
+        }
+
+        function removeFromCart(testId) {
+            cart = cart.filter(item => item.testId !== testId);
+            if (cart.length === 0) {
+                currentCartLabId = null;
+            }
+            updateCartUI();
+        }
+
+        function checkoutCart() {
+            if (cart.length === 0) return showCustomAlert("Cart Empty", "Please add tests before booking.", 'fa-shopping-cart', 'text-primary');
+            
+            const whatsappNumber = "919870223974";
+            const labName = cart[0].labName;
+            let msg = `Hello, I want to book the following tests from **${labName}**:\n\n`;
+            let total = 0;
+            
+            cart.forEach((item, i) => {
+                msg += `${i+1}. ${item.testName}\n   Type: ${item.type} | Mode: ${item.collectionType} | Price: ₹${item.price}\n`;
+                total += item.price;
+            });
+            
+            msg += `\nTotal Estimate: ₹${total}\n\n*Note: Confirmation subject to availability.*`;
+            
+            window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function openCartModal() {
+             if (window.innerWidth < 1024) {
+                document.querySelector('.lg\\:col-span-1').scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+
+        // --- SEARCH & DISPLAY LOGIC ---
+
+        function renderTestCards(tests) {
+            const container = document.getElementById('test-cards-container');
+            container.innerHTML = tests.map(test => {
+                const isCarted = cart.some(item => item.testId === test.id);
+                
+                let labOptionsHtml = '';
+                // Filter labs that offer this test
+                const availableLabs = LABS.filter(lab => lab.prices[test.id]);
+
+                availableLabs.forEach(lab => {
+                    // Logic: Is this lab allowed? 
+                    // Allowed if cart is empty OR cart is already using this lab.
+                    const isLabAllowed = cart.length === 0 || lab.id === currentCartLabId;
+                    const isDisabled = !isLabAllowed;
+                    const price = lab.prices[test.id];
+                    
+                    // Distance display logic
+                    const distance = getDistance(userLat, userLng, lab.lat, lab.lng);
+                    const distHtml = distance ? `<span class="text-xs text-gray-500 ml-2 bg-gray-100 px-1 rounded"><i class="fas fa-location-arrow text-[10px] mr-1"></i>${distance} km</span>` : '';
+
+                    labOptionsHtml += `
+                        <div class="flex justify-between items-center py-2 px-3 border-t">
+                            <div class="flex items-center">
+                                <span class="text-sm font-medium text-gray-700">${lab.name}</span>
+                                ${distHtml}
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <span class="text-md font-bold text-green-600">₹${price}</span>
+                                <button 
+                                    onclick="addToCart(${test.id}, ${lab.id})"
+                                    ${isDisabled || isCarted ? 'disabled' : ''}
+                                    class="text-xs font-semibold py-1 px-3 rounded-full transition 
+                                        ${isDisabled ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : (isCarted ? 'bg-accent/20 text-accent' : 'bg-primary text-white hover:bg-blue-700')}">
+                                    ${isCarted ? 'Added' : (isDisabled ? 'Other Lab' : 'Add')}
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                return `
+                    <div class="bg-white p-5 rounded-xl custom-shadow transition hover:shadow-lg">
+                        <div class="flex items-start justify-between mb-3">
+                            <div>
+                                <h3 class="text-lg font-bold text-gray-800">${test.name}</h3>
+                                <p class="text-xs text-gray-500 mt-1">
+                                    Mode: <span class="font-bold text-gray-700">${test.collectionType}</span>
+                                </p>
+                            </div>
+                            ${createBadge(test.category)}
+                        </div>
+                        
+                        <div class="p-3 bg-gray-50 rounded-lg">
+                            <div class="flex justify-between items-center font-bold text-primary mb-2">
+                                <span>Starts from:</span>
+                                <span>₹${test.minPrice}</span>
+                            </div>
+                            <div class="collapse-details">
+                                <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 mt-3 border-t pt-2">Available Labs</h4>
+                                ${labOptionsHtml}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            document.getElementById('searchResults').classList.add('hidden');
+        }
+
+        function handleSearch(query) {
+            query = query.toLowerCase().trim();
+            const resultsContainer = document.getElementById('searchResults');
+            const cardContainer = document.getElementById('test-cards-container');
+
+            if (query.length === 0) {
+                resultsContainer.classList.add('hidden');
+                renderTestCards(ALL_TESTS.slice(0, 6)); // Show initial popular tests
+                cardContainer.querySelector('h2').textContent = 'Popular Tests';
+                return;
+            }
+
+            const filteredTests = ALL_TESTS.filter(test => 
+                test.name.toLowerCase().includes(query) || 
+                test.alt.some(a => a.toLowerCase().includes(query)) ||
+                test.category.toLowerCase().includes(query)
+            );
+
+            if (filteredTests.length === 0) {
+                resultsContainer.classList.remove('hidden');
+                resultsContainer.innerHTML = `<div class="p-4 text-center text-gray-500">No tests found matching "${query}".</div>`;
+                cardContainer.innerHTML = '';
+                return;
+            }
+
+            renderTestCards(filteredTests);
+            cardContainer.querySelector('h2').textContent = `Search Results for "${query}"`;
+            resultsContainer.classList.add('hidden');
+        }
+
+        // Initialize display
+        window.onload = () => {
+            handleSearch(''); 
+            updateCartUI(); 
+        };
+        
+        document.addEventListener('click', (e) => {
+            const searchInput = document.getElementById('testSearchInput');
+            const resultsContainer = document.getElementById('searchResults');
+            if (!searchInput.contains(e.target) && !resultsContainer.contains(e.target)) {
+                resultsContainer.classList.add('hidden');
+            }
+        });
     </script>
-        </body>
-  </html>
-
-
+</body>
+</html>
